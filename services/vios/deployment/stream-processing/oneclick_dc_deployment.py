@@ -259,15 +259,16 @@ class SystemUtils:
     """System utilities for deployment operations"""
 
     @staticmethod
-    def run_command(command: str, shell: bool = True, check: bool = True,
+    def run_command(command: Union[str, List[str]], shell: bool = False, check: bool = True,
                     capture_output: bool = False,
                     cwd: Optional[str] = None) -> subprocess.CompletedProcess:
+        if isinstance(command, str) and not shell:
+            command = shlex.split(command)
+
         try:
-            if capture_output:
-                result = subprocess.run(command, shell=shell, check=check,
-                                        capture_output=True, text=True, cwd=cwd)
-            else:
-                result = subprocess.run(command, shell=shell, check=check, cwd=cwd)
+            result = subprocess.run(
+                command, shell=shell, check=check,
+                capture_output=capture_output, text=True, cwd=cwd)
             return result
         except subprocess.CalledProcessError as e:
             if check:
