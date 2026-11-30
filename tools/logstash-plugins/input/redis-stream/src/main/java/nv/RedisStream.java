@@ -527,15 +527,32 @@ public class RedisStream implements Input {
     /**
      * Load a message descriptor from a .desc file
      */
+    private static final Path DESCRIPTOR_BASE_DIR =
+        Paths.get("/opt/app/descriptors").toRealPath();
+
     private Descriptors.Descriptor loadDescriptor(String path, String fullName) {
-        // Validate path to prevent path traversal
-        Path normalized = Paths.get(path).normalized();
-        if (normalized.toString().contains("..")){
-            throw new SecurityException("Path traversal detected in descriptor path: " + path)
+        try{
+            Path userPath = Paths.get(path);
+
+            if (userPath.isAbsolute()) {
+                throw new SecurityException("Absolute paths are not allowed: " + path);
+            }
+
+            Path resolvedPath = DESCRIPTOR_BASE_DIR.resolve(userPath).normalize();
+
+            if (!resolvedPath.startsWith(DESCRIPTOR_BASE_DIR)) {
+                throw new SecurityException("Path traversal detected in descriptor path: " + path);
+            }
+
+            Path realResolvedPath = resolvedPath.toRealPath();
+
+            if (!realResolvedPath.startsWith(DESCRIPTOR_BASE_DIR)) {
+                throw new SecurityException("Path traversal via symlink detected in descriptor path: " + path);
+            }
+
         }
-        Path resolvedPath = normalized.toAbsolutePath();
         
-        try (FileInputStream fis = new FileInputStream(resolvedPath.toFile())) {
+        try (FileInputStream fis = Files.newInputStream(realResolvedPath)) {
             DescriptorProtos.FileDescriptorSet fds = DescriptorProtos.FileDescriptorSet.parseFrom(fis);
             
             logger.info("Descriptor file loaded from {}, contains {} file descriptors", path, fds.getFileCount());
