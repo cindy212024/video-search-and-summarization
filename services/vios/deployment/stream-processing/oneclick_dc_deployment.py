@@ -259,7 +259,7 @@ class SystemUtils:
     """System utilities for deployment operations"""
 
     @staticmethod
-    def run_command(command: Union[str, List[str]], shell: bool = False, check: bool = True,
+    def run_command(command: Union[str, List[str]], check: bool = True,
                     capture_output: bool = False,
                     cwd: Optional[str] = None) -> subprocess.CompletedProcess:
         if isinstance(command, str) and not shell:
@@ -267,7 +267,7 @@ class SystemUtils:
 
         try:
             result = subprocess.run(
-                command, shell=shell, check=check,
+                command, shell=False, check=check,
                 capture_output=capture_output, text=True, cwd=cwd)
             return result
         except subprocess.CalledProcessError as e:
