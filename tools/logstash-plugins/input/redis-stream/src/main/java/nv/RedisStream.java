@@ -535,7 +535,7 @@ public class RedisStream implements Input {
         }
         Path resolvedPath = normalized.toAbsolutePath();
         
-        try (FileInputStream fis = new FileInputStream(path)) {
+        try (FileInputStream fis = new FileInputStream(resolvedPath.toFile())) {
             DescriptorProtos.FileDescriptorSet fds = DescriptorProtos.FileDescriptorSet.parseFrom(fis);
             
             logger.info("Descriptor file loaded from {}, contains {} file descriptors", path, fds.getFileCount());
