@@ -528,6 +528,13 @@ public class RedisStream implements Input {
      * Load a message descriptor from a .desc file
      */
     private Descriptors.Descriptor loadDescriptor(String path, String fullName) {
+        // Validate path to prevent path traversal
+        Path normalized = Paths.get(path).normalized();
+        if (normalized.toString().contains("..")){
+            throw new SecurityException("Path traversal detected in descriptor path: " + path)
+        }
+        Path resolvedPath = normalized.toAbsolutePath();
+        
         try (FileInputStream fis = new FileInputStream(path)) {
             DescriptorProtos.FileDescriptorSet fds = DescriptorProtos.FileDescriptorSet.parseFrom(fis);
             
