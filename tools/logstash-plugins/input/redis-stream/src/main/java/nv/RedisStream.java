@@ -528,10 +528,10 @@ public class RedisStream implements Input {
      * Load a message descriptor from a .desc file
      */
     private static final Path DESCRIPTOR_BASE_DIR =
-        Paths.get("/opt/app/descriptors").toRealPath();
+        Paths.get("/opt/app/descriptors").toAbsolutePath().normalize();
 
     private Descriptors.Descriptor loadDescriptor(String path, String fullName) {
-        try{
+        try {
             Path userPath = Paths.get(path);
 
             if (userPath.isAbsolute()) {
@@ -544,9 +544,10 @@ public class RedisStream implements Input {
                 throw new SecurityException("Path traversal detected in descriptor path: " + path);
             }
 
+            Path realBasePath = DESCRIPTOR_BASE_DIR.toRealPath();
             Path realResolvedPath = resolvedPath.toRealPath();
 
-            if (!realResolvedPath.startsWith(DESCRIPTOR_BASE_DIR)) {
+            if (!realResolvedPath.startsWith(realBasePath)) {
                 throw new SecurityException("Path traversal via symlink detected in descriptor path: " + path);
             }
 
@@ -555,7 +556,7 @@ public class RedisStream implements Input {
         try (FileInputStream fis = Files.newInputStream(realResolvedPath)) {
             DescriptorProtos.FileDescriptorSet fds = DescriptorProtos.FileDescriptorSet.parseFrom(fis);
             
-            logger.info("Descriptor file loaded from {}, contains {} file descriptors", path, fds.getFileCount());
+            logger.info("Descriptor file loaded from {}, contains {} file descriptors", realResolvedPath, fds.getFileCount());
 
             // Index all FileDescriptorProtos first, then build them in dependency order.
             // FileDescriptorSet order is not guaranteed to be topological.
